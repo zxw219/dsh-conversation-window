@@ -3,10 +3,10 @@
 This is an unofficial extension, not affiliated with or endorsed by DeepSeek.
 
 `adapter/changes.json` contains small contextual fragments and modifications
-of the installed DeepSeek Harness Desktop 0.2.2-rc.3 compiled files. The inspected
+of the installed DeepSeek Harness Desktop 0.3.0-rc.1 compiled files. The inspected
 application package declares `license: MIT` and author
 `Hangzhou DeepSeek Artificial Intelligence Co., Ltd.` (build commit
-`6b729fedde0c8fd03af7afdf5a711aa64fe87c3b`, `dshBuildDirty: false`). Its standalone
+`644b8bfaad077cfdef8e12e9a99185faddc444bc`, `dshBuildDirty: false`). Its standalone
 LICENSE file was not present in the inspected archive. Preserve the upstream
 attribution below; consult the upstream distribution's terms before
 redistributing rebuilt binaries.

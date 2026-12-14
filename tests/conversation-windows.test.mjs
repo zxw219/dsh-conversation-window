@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { runInNewContext } from 'node:vm';
 import { conversationWindowUrl, createConversationWindows } from '../adapter/conversation-windows.mjs';
 
 const fake = (fail = false) => {
@@ -49,6 +51,34 @@ test('reject unowned renderer before constructing a window', async () => {
   const {manager, windows} = fake();
   await assert.rejects(manager.open('untrusted', 'B'), /unowned/);
   assert.equal(windows.length, 0);
+});
+
+test('desktop patch trusts only owned app frames and binds guest isolation before loading', async () => {
+  const spec = JSON.parse(readFileSync(new URL('../adapter/changes.json', import.meta.url), 'utf8'));
+  const main = spec.changes.find(change => change.path === 'lib/main.js');
+  const patch = main.edits.find(edit => edit.old.startsWith('const assertProductSender ='));
+  const applicationUrl = 'dsh-app://app/';
+  const makeWindow = () => Object.assign(new EventEmitter(), {
+    isDestroyed: () => false, webContents: {mainFrame: {url: applicationUrl}}, show() {},
+  });
+  const primary = makeWindow(), child = makeWindow();
+  const event = ({webContents}) => ({sender: webContents, senderFrame: webContents.mainFrame});
+  let bound;
+  child.loadURL = async url => {
+    assert.equal(bound, child);
+    child.webContents.mainFrame.url = url;
+  };
+  const {open, check} = runInNewContext(`${patch.new}\n({open: conversationWindows.open, check: assertProductSender})`, {
+    applicationUrl, mainWindow: primary, createConversationWindows, appPreload: 'trusted', createWindow: () => child,
+    BrowserWindow: {fromWebContents: sender => sender === primary.webContents ? primary : child},
+    assertDesktopSender() {}, browserGuests: {bind(window) { bound = window; }}, shortcuts: {attach() {}},
+  });
+  assert.throws(() => check(event(child)), /unowned/);
+  await open(event(primary), 'B');
+  assert.equal(check(event(child)), child);
+  assert.throws(() => check({...event(child), senderFrame: {url: applicationUrl}}), /unowned/);
+  child.webContents.mainFrame.url = 'dsh-app://shell/';
+  assert.throws(() => check(event(child)), /unowned/);
 });
 
 test('closing one window removes only its ownership; other window remains', async () => {

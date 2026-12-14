@@ -1,10 +1,10 @@
 {
-  "desktopVersion": "0.2.2-rc.3",
+  "desktopVersion": "0.3.0-rc.1",
   "changes": [
     {
       "path": "lib/main.js",
-      "sha256": "f808749c7a1a907e1acb354e774d1cebf1d1c2561fd789d8fbee1e9c412caa00",
-      "resultSha256": "484c0780b50be6cf7aa1783cc720c9144b05e7525128d8a674990424f3ff03bd",
+      "sha256": "784a8a42fb5e281a43d557e720c57f802e6fb7f0d2f15260563ab4fb14427782",
+      "resultSha256": "cd3002851bbad6604b1c81a861a31dd7e86a1f6d2d62aa679ba04a8ecd5169a6",
       "edits": [
         {
           "old": "import { createRequire } from \"node:module\";\n",
@@ -31,8 +31,8 @@
           "new": "\t\tconst clear = () => {\n\t\t\tresetInput();\n\t\t\tif (guestName !== void 0 || window !== getWindow()) return;"
         },
         {
-          "old": "const assertProductSender = (event) => {\n\t\tassertDesktopSender(event, [\"app\"]);\n\t\tif (mainWindow === void 0 || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents || event.senderFrame === null || event.senderFrame !== mainWindow.webContents.mainFrame) throw new Error(\"dsh desktop: rejected IPC from an unowned renderer\");\n\t\treturn mainWindow;\n\t};\n\tlet navigation;",
-          "new": "const assertProductSender = (event) => {\n\t\tassertDesktopSender(event, [\"app\"]);\n\t\tconst owner = BrowserWindow.fromWebContents(event.sender);\n\t\tif (owner === null || owner.isDestroyed() || (owner !== mainWindow && !conversationWindows.owns(event.sender)) || event.senderFrame !== owner.webContents.mainFrame) throw new Error(\"dsh desktop: rejected IPC from an unowned renderer\");\n\t\treturn owner;\n\t};\n\tconst conversationWindows = createConversationWindows({\n\t\tapplicationUrl, createWindow, preload: appPreload, assertSender: assertProductSender,\n\t\tattach(window) { shortcuts.attach(window); }\n\t});\n\tlet navigation;"
+          "old": "const assertProductSender = (event) => {\n\t\tassertDesktopSender(event, [\"app\"]);\n\t\tif (mainWindow === void 0 || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents || event.senderFrame === null || event.senderFrame !== mainWindow.webContents.mainFrame) throw new Error(\"dsh desktop: rejected IPC from an unowned renderer\");\n\t\treturn mainWindow;\n\t};",
+          "new": "const assertProductSender = (event) => {\n\t\tassertDesktopSender(event, [\"app\"]);\n\t\tconst owner = BrowserWindow.fromWebContents(event.sender);\n\t\tif (owner === null || owner.isDestroyed() || event.sender !== owner.webContents || (owner !== mainWindow && !conversationWindows.owns(event.sender)) || event.senderFrame !== owner.webContents.mainFrame || !event.senderFrame.url.startsWith(applicationUrl)) throw new Error(\"dsh desktop: rejected IPC from an unowned renderer\");\n\t\treturn owner;\n\t};\n\tconst conversationWindows = createConversationWindows({\n\t\tapplicationUrl, createWindow, preload: appPreload, assertSender: assertProductSender,\n\t\tattach(window) {\n\t\t\tbrowserGuests.bind(window, (guest, name) => shortcuts.attachGuest(window, guest, name));\n\t\t\tshortcuts.attach(window);\n\t\t}\n\t});"
         },
         {
           "old": "\tinstallDesktopDirectoryPicker(() => mainWindow);\n\tinstallMicrophonePermissions(session.defaultSession, () => mainWindow?.webContents);\n\tconst shortcuts = installDesktopShortcuts(() => mainWindow, app.getPath(\"userData\"), process.platform === \"darwin\" ? \"macos\" : process.platform === \"win32\" ? \"windows\" : \"linux\", () => {\n\t\trefreshApplicationMenu();\n\t}, (window) => updateOverlays.input(window));",
@@ -58,8 +58,8 @@
     },
     {
       "path": "lib/preload-app.cjs",
-      "sha256": "cca56f6da8272f4b78b708a285816fcfd567e701f1248eab777d3943c50e233e",
-      "resultSha256": "4ac0f62a55b109efc082c2b369852056658faf5bbaa1def0fa856b8232fa0675",
+      "sha256": "2e6c749ec60ff7109dcd344f673d29457d57fb83acfa4a7ded94bb68e775b358",
+      "resultSha256": "8aebe912fb7de63dda242676cc2b0be3db3947f8cb7ffc294fc30fa9afb0628d",
       "edits": [
         {
           "old": "\treturn {\n\t\tprotocolVersion: 1,\n",
@@ -69,8 +69,8 @@
     },
     {
       "path": "dsh/node_modules/@deepseek-ai/dsh-client-ui-workspace/lib/client.js",
-      "sha256": "9695de66609c6fbe0857da1d1b4b7456a543b962bf1c19ab210ec5ef688cf9c7",
-      "resultSha256": "657af37d2baff989b1b3cc36e61318930b1ebc629c465570ddf6e9795b95e556",
+      "sha256": "b8a77e44b833d2d5893201fdef8ffb3b210eb227032f72b946c3fd86eb466227",
+      "resultSha256": "a8aaa29e9920bd7b7afd2bbb735b5144c1719b6baeb7396e239ec5688fe5245e",
       "edits": [
         {
           "old": "selection=(0,_deepseek_ai_dsh_client_store.createSnapshotStore)({},{persist:{name:`dsh.sessions.current`}});",

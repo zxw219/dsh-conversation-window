@@ -10,7 +10,7 @@
 ## 兼容性与边界
 
 - 插件：DSH Cordis Client 插件，使用现有会话右键菜单和通知机制。
-- 桌面适配：只支持检查过的 **Windows Desktop 0.2.2-rc.3**，按原始 `app.asar` SHA-256 `14CFD81C9135BF0AFB89417543C94F9ECFE09266574452A9B106890C698725AE` 严格匹配。不是仅凭版本号匹配。
+- 桌面适配：只支持检查过的 **Windows Desktop 0.3.0-rc.1**，按原始 `app.asar` SHA-256 `A9D03513BCD6028132CB9E8061715A0FFB42267D027AFF42A4A87F4D1B38CED1` 严格匹配。不是仅凭版本号匹配。
 - 原版公开插件接口没有创建原生 BrowserWindow 的能力；没有适配桥时，菜单会提示需要桌面支持，不会退化成浏览器标签页。
 - 桌面更新可能覆盖补丁；不要强行跳过哈希校验。修改安装资源也可能影响签名、更新与官方支持。
 - 尚未验证 macOS、Linux、麦克风、浏览器客体面板以及完整快捷键多窗口行为。
@@ -38,19 +38,19 @@ python scripts/build_adapter.py --source "C:\path\to\DeepSeek Harness\resources\
 
 1. 校验候选包哈希与原版备份；
 2. 打印 `WAIT`，等你从托盘退出 DSH（`app.asar` 在应用运行期间被独占锁定，脚本不杀进程）；
-3. 原子替换归档 → 复核哈希 → 写安装记录 → 只启动一次应用。
+3. 退出后再次核对归档，若已自动更新则停止；否则替换归档 → 复核哈希 → 写安装记录 → 只启动一次应用。
 
 全过程写入 `build/install-adapter.log`。命令行等价形式：
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install-adapter.ps1
-# 只校验不修改：
+# 只校验，不改安装目录：
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install-adapter.ps1 -CheckOnly
 ```
 
 非默认安装位置用 `-Resources "C:\path\to\DeepSeek Harness\resources"`。
 
-**补丁会随桌面端更新失效**（nightly 通道整包替换 `app.asar`）。失效后的判定、重装与版本变更重做流程见 [`docs/REPAIR.md`](docs/REPAIR.md)。
+**桌面端更新替换 `app.asar` 后，补丁会失效**。判定、重装与版本变更重做流程见 [`docs/REPAIR.md`](docs/REPAIR.md)。
 
 ### 3. 安装 Cordis 插件
 
@@ -82,7 +82,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install-adapter.ps1 
 
 ## 实际验证与待验收
 
-本次发布前本机执行结果：**17/17 自动化测试通过**（窗口管理器 5、插件 9、路由 3）；Client/Host JavaScript 语法检查通过；使用 Windows Desktop 0.2.2-rc.3 原始本地归档成功构建适配。GitHub CI 只运行不依赖本地应用归档的 14 项测试。
+Windows Desktop 0.3.0-rc.1：本机已用原版归档构建候选补丁，**18/18 自动化测试通过**（窗口管理与来源校验 6、插件 9、路由 3），候选归档静态核验 7/7 通过。GitHub CI 只运行不依赖本地应用归档的 15 项测试。当前版本的安装与原生双窗口行为仍待实机验收。
 
 2026-11-14 补记：适配补丁已在 Windows Desktop 0.2.2-rc.3 上实际写入（`app.asar` = `EE66AA50…04EC0`，原版备份与安装记录就位），应用以补丁版正常启动；**真实双窗口与模型生成验收仍未完成**。写入过程与排障细节见 [`docs/REPAIR.md`](docs/REPAIR.md)。
 

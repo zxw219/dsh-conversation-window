@@ -33,9 +33,10 @@ $staged = Join-Path $resourcesPath 'app.conversation-window.pending.asar'
 $logFile = Join-Path $root 'build\install-adapter.log'
 $lockFile = Join-Path $root 'build\install-adapter.lock'
 $lockOwned = $false
+$installing = $false
 
-$originalHash = '14CFD81C9135BF0AFB89417543C94F9ECFE09266574452A9B106890C698725AE'
-$patchedHash = 'EE66AA50B281CD0E32C4B1EC3B359F6C7528F6CD5BAA57541E6C83E17CB04EC0'
+$originalHash = 'A9D03513BCD6028132CB9E8061715A0FFB42267D027AFF42A4A87F4D1B38CED1'
+$patchedHash = '66A258A01A18CD2B9572B0E6646696AD0AA23B371FDC7EE2ABAA99B67B3CE08B'
 
 function Get-FileDigest([string]$Path) {
     (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash
@@ -139,7 +140,7 @@ try {
             if ((Get-FileDigest $backup) -ne $originalHash) { throw 'Existing backup does not match the original archive; inspect it before reinstalling.' }
             Write-Status 'STATE original backup verified.'
         }
-        else {
+        elseif (!$CheckOnly) {
             Copy-Item -LiteralPath $target -Destination $backup
             if ((Get-FileDigest $backup) -ne $originalHash) { throw 'Backup copy failed verification.' }
             Write-Status 'STATE original backup created.'
@@ -165,6 +166,7 @@ try {
     $lockOwned = $true
 
     Wait-ForDesktopExit
+    if ((Get-FileDigest $target) -ne $current) { throw 'Desktop archive changed during exit; refusing to overwrite it. Check the installed version again.' }
 
     if ($Restore) {
         Copy-Item -LiteralPath $backup -Destination $staged -Force
@@ -177,7 +179,9 @@ try {
     else {
         Copy-Item -LiteralPath $candidate -Destination $staged -Force
         if ((Get-FileDigest $staged) -ne $patchedHash) { throw 'Staged copy failed its hash check.' }
+        $installing = $true
         Set-Archive $staged $patchedHash
+        $installing = $false
         if (Test-Path -LiteralPath $staged) { [System.IO.File]::Delete($staged) }
         Set-Content -LiteralPath $record -Value $patchedHash -Encoding Ascii
         Write-Status 'STATE adapter installed and verified.'
@@ -189,8 +193,8 @@ try {
 }
 catch {
     Write-Status "FAIL $($_.Exception.Message)"
-    if (Test-Path -LiteralPath $staged) { try { [System.IO.File]::Delete($staged) } catch { } }
-    if (!$Restore -and (Test-Path -LiteralPath $backup)) {
+    if ($lockOwned -and (Test-Path -LiteralPath $staged)) { try { [System.IO.File]::Delete($staged) } catch { } }
+    if ($installing -and (Test-Path -LiteralPath $backup)) {
         $targetHash = if (Test-Path -LiteralPath $target) { Get-FileDigest $target } else { '' }
         $known = @($originalHash, $patchedHash, '')
         if ((Get-FileDigest $backup) -eq $originalHash -and $known -notcontains $targetHash) {

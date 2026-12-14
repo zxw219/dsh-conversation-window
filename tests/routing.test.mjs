@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import vm from 'node:vm';
 
 const source = readFileSync(new URL('../build/workspace-client.js', import.meta.url), 'utf8');
 const AsyncFunction = Object.getPrototypeOf(async function(){}).constructor;
 const routeMatch = source.match(/async restoreSelection\(workspaces,sessions\)\{([\s\S]*?)\}async initializeDefaultWorkspace/);
-assert.ok(routeMatch, 'built workspace client must expose the rc.3 restoreSelection route');
+assert.ok(routeMatch, 'built workspace client must expose the restoreSelection route');
 const restore = new AsyncFunction('workspaces', 'sessions', 'location', 'creationFailureMessage', routeMatch[1]);
 
 test('explicit B takes precedence over saved A; no blank session creation', async () => {
