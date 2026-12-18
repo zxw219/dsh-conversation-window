@@ -51,7 +51,9 @@ def build(source, output):
             if hashlib.sha256(patched).hexdigest() != change['resultSha256']:
                 raise ValueError('Result hash mismatch: ' + change['path'])
             replacements[change['path']] = patched
-        replacements['lib/conversation-windows.mjs'] = (ROOT / 'adapter/conversation-windows.mjs').read_bytes()
+        # GitHub tarballs use LF, Windows checkouts use CRLF. Pin identical injected bytes.
+        manager = (ROOT / 'adapter/conversation-windows.mjs').read_text(encoding='utf8')
+        replacements['lib/conversation-windows.mjs'] = manager.replace('\n', '\r\n').encode('utf8')
         header['files']['lib']['files']['conversation-windows.mjs'] = {}
         offset = 0
         for path, entry in leaves(header):

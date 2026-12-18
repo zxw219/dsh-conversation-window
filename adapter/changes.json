@@ -1,10 +1,10 @@
 {
-  "desktopVersion": "0.3.0-rc.1",
+  "desktopVersion": "0.3.0-rc.4",
   "changes": [
     {
       "path": "lib/main.js",
-      "sha256": "784a8a42fb5e281a43d557e720c57f802e6fb7f0d2f15260563ab4fb14427782",
-      "resultSha256": "cd3002851bbad6604b1c81a861a31dd7e86a1f6d2d62aa679ba04a8ecd5169a6",
+      "sha256": "51e29e769a85d4ff5181d9e9d838d981b98f292844ba690da335a8a1733c7b10",
+      "resultSha256": "df5858b462d22db3848764c803542235b65623afcd987c895fe40e5c457b8759",
       "edits": [
         {
           "old": "import { createRequire } from \"node:module\";\n",
@@ -47,12 +47,24 @@
           "new": "\t\tif (hostUrl === void 0 || hostCookie === void 0 || (details.webContentsId !== mainWindow?.webContents.id && !conversationWindows.ownsId(details.webContentsId))) {"
         },
         {
-          "old": "\tconst assertMainApplication = (event) => {\n\t\tconst owner = mainWindow;\n\t\tif (owner === void 0 || event.sender !== owner.webContents || event.senderFrame !== owner.webContents.mainFrame || !event.senderFrame.url.startsWith(\"dsh-app://app/\")) throw new Error(\"Rejected Platform command\");\n\t\treturn owner;\n\t};",
-          "new": "\tconst assertMainApplication = assertProductSender;"
+          "old": "\tinstallFileActions(assertMainApplication, () => hostUrl);",
+          "new": "\tinstallFileActions(assertProductSender, () => hostUrl);"
         },
         {
           "old": "\tipcMain.handle(DESKTOP_IPC.localeBootstrap, async (event) => {\n\t\tif (event.sender !== mainWindow?.webContents || event.senderFrame !== mainWindow.webContents.mainFrame || new URL(event.senderFrame.url).origin !== new URL(applicationUrl).origin) throw new Error(\"desktop welcome: rejected locale request from an unowned frame\");",
           "new": "\tipcMain.handle(DESKTOP_IPC.localeBootstrap, async (event) => {\n\t\tassertProductSender(event);"
+        },
+        {
+          "old": "\tipcMain.handle(DESKTOP_IPC.updatesChannelSet, (event, channel) => {\n\t\tassertProductSender(event);",
+          "new": "\tipcMain.handle(DESKTOP_IPC.updatesChannelSet, (event, channel) => {\n\t\tassertMainApplication(event);"
+        },
+        {
+          "old": "\tipcMain.handle(DESKTOP_IPC.updatesChannelUnlock, (event) => {\n\t\tassertProductSender(event);",
+          "new": "\tipcMain.handle(DESKTOP_IPC.updatesChannelUnlock, (event) => {\n\t\tassertMainApplication(event);"
+        },
+        {
+          "old": "\tipcMain.handle(DESKTOP_IPC.updatesOpen, async (event) => {\n\t\tassertProductSender(event);",
+          "new": "\tipcMain.handle(DESKTOP_IPC.updatesOpen, async (event) => {\n\t\tassertMainApplication(event);"
         }
       ]
     },

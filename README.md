@@ -10,7 +10,7 @@
 ## 兼容性与边界
 
 - 插件：DSH Cordis Client 插件，使用现有会话右键菜单和通知机制。
-- 桌面适配：只支持检查过的 **Windows Desktop 0.3.0-rc.1**，按原始 `app.asar` SHA-256 `A9D03513BCD6028132CB9E8061715A0FFB42267D027AFF42A4A87F4D1B38CED1` 严格匹配。不是仅凭版本号匹配。
+- 桌面适配：只支持检查过的 **Windows Desktop 0.3.0-rc.4**，按原始 `app.asar` SHA-256 `715C9F5238F0A22F374506F3C529EFB6F5085119703E8A7ACC47E1982F58F80E` 严格匹配。不是仅凭版本号匹配。
 - 原版公开插件接口没有创建原生 BrowserWindow 的能力；没有适配桥时，菜单会提示需要桌面支持，不会退化成浏览器标签页。
 - 桌面更新可能覆盖补丁；不要强行跳过哈希校验。修改安装资源也可能影响签名、更新与官方支持。
 - 尚未验证 macOS、Linux、麦克风、浏览器客体面板以及完整快捷键多窗口行为。
@@ -48,7 +48,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install-adapter.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install-adapter.ps1 -CheckOnly
 ```
 
-非默认安装位置用 `-Resources "C:\path\to\DeepSeek Harness\resources"`。
+如果希望安装完成后自行启动 DSH，请加 `-NoRestart`。非默认安装位置用 `-Resources "C:\path\to\DeepSeek Harness\resources"`。
 
 **桌面端更新替换 `app.asar` 后，补丁会失效**。判定、重装与版本变更重做流程见 [`docs/REPAIR.md`](docs/REPAIR.md)。
 
@@ -68,7 +68,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install-adapter.ps1 
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install-adapter.ps1 -Restore
 ```
 
-或在 `install-and-restart.cmd` 后追加 `-Restore`。回滚要求当前归档仍等于安装记录里的哈希；若应用之后又更新过，脚本拒绝覆盖并提示改用官方安装器。备份文件不会自动删除。
+或在 `install-and-restart.cmd` 后追加 `-Restore`。回滚要求当前归档、安装记录与本版补丁哈希一致；若应用之后又更新过，脚本拒绝覆盖并提示改用官方安装器。备份文件不会自动删除。
 
 ## 原理与安全边界
 
@@ -78,11 +78,17 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install-adapter.ps1 
 4. 内部 `?conversation=` 启动参数优先于持久化的主窗口选择，调用现有会话导航/数据层。不存在的会话走原有错误提示，不创建空白替代会话。
 5. 插件不调用 prompt、cancel 或 resume；打开和加载不发起生成。关闭只释放该窗口的资源，不关闭 Host。
 
+**多窗口使用提示**
+
+- 子窗口不会改写主窗口选中的对话。同一会话的草稿由宿主共享，请避免在两窗同时编辑同一条草稿，关窗前请先确认未发送的附件。
+- 充值和用量页面、更新通道设置及 Windows 标题栏菜单请在主窗口操作。
+- 与 [Chat Shell 0.5.3](https://github.com/zxw219/dsh-chat-shell) 一起使用时，独立窗口默认显示指定对话，即使主窗口停留在 Chat 模式。
+
 **注意：**主进程做的是 ID 格式和窗口来源校验，访问权限仍由原有会话数据层负责；真实权限错误路径尚未做端到端测试。
 
 ## 实际验证与待验收
 
-Windows Desktop 0.3.0-rc.1：本机已用原版归档构建候选补丁，**18/18 自动化测试通过**（窗口管理与来源校验 6、插件 9、路由 3），候选归档静态核验 7/7 通过。GitHub CI 只运行不依赖本地应用归档的 15 项测试。当前版本的安装与原生双窗口行为仍待实机验收。
+Windows Desktop 0.3.0-rc.4：本机已用原版归档构建候选补丁，**20/20 自动化测试通过**（窗口管理与来源校验 6、插件 9、路由 3、桌面权限 2），候选归档静态核验 7/7 通过。GitHub CI 只运行不依赖本地应用归档的 15 项测试。已在临时副本验证安装和回滚。原生双窗口行为仍待实机验收。
 
 2026-11-14 补记：适配补丁已在 Windows Desktop 0.2.2-rc.3 上实际写入（`app.asar` = `EE66AA50…04EC0`，原版备份与安装记录就位），应用以补丁版正常启动；**真实双窗口与模型生成验收仍未完成**。写入过程与排障细节见 [`docs/REPAIR.md`](docs/REPAIR.md)。
 
@@ -91,7 +97,7 @@ Windows Desktop 0.3.0-rc.1：本机已用原版归档构建候选补丁，**18/1
 ```powershell
 node --test tests/conversation-windows.test.mjs tests/plugin.test.mjs
 # 先运行上面的 Python 构建，才会存在路由测试所需的本地输出：
-node --test tests/routing.test.mjs
+node --test tests/routing.test.mjs tests/desktop.test.mjs
 ```
 
 覆盖目标：右键 B 与当前 A 隔离、ID/来源拒绝、局部关闭清理、失败加载清理、深链接优先级、不创建替代对话、非持久化选择，以及插件缺桥/错误通知。它们使用 mock 或提取的实际路由代码，**不等于真实模型生成和原生窗口验收**。

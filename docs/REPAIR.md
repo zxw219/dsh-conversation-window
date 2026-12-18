@@ -1,7 +1,7 @@
 # 修复手册 / Repair runbook
 
 > 给未来的智能体或自己看：补丁失效后按本文件操作，不要从头推断。
-> 适用对象：Windows Desktop `0.3.0-rc.1` + 本仓库 `adapter` 补丁。旧版记录见第 8 节。
+> 适用对象：Windows Desktop `0.3.0-rc.4` + 本仓库 `adapter` 补丁。旧版记录见第 8 节。
 > 下文用 `$env:LOCALAPPDATA\Programs\DeepSeek Harness\resources` 表示资源目录，按实际安装位置替换。
 
 ## 铁律：不成功就停
@@ -32,8 +32,8 @@
 
 | 哈希 | 含义 | 动作 |
 |---|---|---|
-| `66A258A01A18CD2B9572B0E6646696AD0AA23B371FDC7EE2ABAA99B67B3CE08B` | 补丁在位（0.3.0-rc.1） | 无需处理；功能异常看第 5 节 |
-| `A9D03513BCD6028132CB9E8061715A0FFB42267D027AFF42A4A87F4D1B38CED1` | 官方原版 0.3.0-rc.1 | 走第 2 节（同版本重装） |
+| `4D747397835509BC2BBDCEFB640322472CC121411CC593C295405547A90BBA83` | 补丁在位（0.3.0-rc.4） | 无需处理；功能异常看第 5 节 |
+| `715C9F5238F0A22F374506F3C529EFB6F5085119703E8A7ACC47E1982F58F80E` | 官方原版 0.3.0-rc.4 | 走第 2 节（同版本重装） |
 | 其他 | 版本不同或归档被修改 | 先确认是官方原版；版本变更走第 3 节 |
 
 症状对照：右键菜单提示「此功能需要兼容的 DSH 桌面对话窗口适配补丁」= `window.dshDesktop.conversations` 不存在 = 补丁没生效。
@@ -45,11 +45,11 @@
 - 桌面更新会整包替换 `resources/app.asar`，补丁一并消失。此版本随包 `resources/app-update.yml` 的默认通道是 `stable`。
 - 已有先例：2026-11-13 02:30 的一次安装把 asar 换回官方版，插件随即失效。
 
-## 2. 同版本（0.3.0-rc.1）重新安装
+## 2. 同版本（0.3.0-rc.4）重新安装
 
 1. 双击仓库根目录 `install-and-restart.cmd`（**不要**在 DSH 自带终端或 DSH 派生的 shell 里跑）。
 2. 窗口打印 `WAIT DeepSeek Harness is running` 后，**托盘图标 → 退出**（点窗口叉只是隐藏）。
-3. 脚本在等待退出前备份原版，退出后再次核对归档。若归档已经变化，停止并回到第 0 节；否则暂存并替换 → 校验哈希 → 写 `conversation-window-plugin.sha256` → 只启动一次 DSH。
+3. 脚本在等待退出前备份原版，退出后再次核对归档。若归档已经变化，停止并回到第 0 节；否则暂存并替换 → 校验哈希 → 写 `conversation-window-plugin.sha256` → 只启动一次 DSH。若希望自行启动，传入 `-NoRestart`。
 4. 看到 `OK` 即成功。全过程记录在 `build/install-adapter.log`。
 
 要点：
@@ -109,25 +109,25 @@ for change in spec['changes']:
     print(change['path'], hashlib.sha256(text.encode('utf8')).hexdigest())
 ```
 
-0.3.0-rc.1 下三个文件共 15 条 edit（12 + 1 + 2）；**这个数字随上游变化，不是目标**。以每条 edit 的语义（第 4 节）为准。`build_adapter.py` 校验原始哈希、原文唯一性、结果哈希，任一不符即报错不产出。
+0.3.0-rc.4 下三个文件共 18 条 edit（15 + 1 + 2）；**这个数字随上游变化，不是目标**。以每条 edit 的语义（第 4 节）为准。`build_adapter.py` 校验原始哈希、原文唯一性、结果哈希，任一不符即报错不产出。
 
 ### 3.3 构建与回归
 
 ```powershell
 python scripts/build_adapter.py --source "$env:LOCALAPPDATA\Programs\DeepSeek Harness\resources\app.asar"
 node --test tests/conversation-windows.test.mjs tests/plugin.test.mjs
-node --test tests/routing.test.mjs   # 需要上一步的本地产物
+node --test tests/routing.test.mjs tests/desktop.test.mjs   # 需要上一步的本地产物
 ```
 
 ### 3.4 更新固定哈希并安装
 
-先对候选包执行第 6.1 节（将读入路径改成 `build/app.conversation-window.asar`）。测试和核验通过后，将原版、候选包的 SHA-256 分别写入 `scripts/install-adapter.ps1` 的 `$originalHash`、`$patchedHash`，更新第 0 节与 README，按第 2 节安装后再次核验。
+同时检查 GitHub 源码包（LF）和 Windows 检出（CRLF）能否构建出相同归档。先对候选包执行第 6.1 节（将读入路径改成 `build/app.conversation-window.asar`）。测试和核验通过后，将原版、候选包的 SHA-256 分别写入 `scripts/install-adapter.ps1` 的 `$originalHash`、`$patchedHash`，更新第 0 节与 README，按第 2 节安装后再次核验。
 
 ## 4. 补丁改了什么（锚点语义）
 
 ### 4.0 先做结构判据，再动手
 
-下面 1–9 条基于 **0.3.0-rc.1**。搬到新版本之前先确认三个文件的结构还在（文件为第 3.1 步提取出的原始文件）：
+下面 1–9 条基于 **0.3.0-rc.4**。搬到新版本之前先确认三个文件的结构还在（文件为第 3.1 步提取出的原始文件）：
 
 ```powershell
 $new = "$env:USERPROFILE\dsh-asar-new"
@@ -158,7 +158,7 @@ foreach ($probe in $probes) {
 3. `assertProductSender` 仅允许主窗口或受管会话窗口的应用主 frame，返回实际 owner。锚点止于该函数末尾，不覆盖后面的共享纹理和 GPU 恢复逻辑。子窗口加载前同样调用 `browserGuests.bind` 和 `shortcuts.attach`。
 4. 注册 `ipcMain.handle('dsh-desktop:conversation-open', ...)`。
 5. WebSocket 头注入的 `webContentsId` 检查纳入受管会话窗口，保留目标 Host、协议和来源校验，不改 `DESKTOP_IPC.boot` 的原有检查。
-6. `assertMainApplication` 统一为 `assertProductSender`；`localeBootstrap` 同样。
+6. 文件操作和 `localeBootstrap` 使用 `assertProductSender`。充值和用量视图仍由主窗口管理。更改更新通道、解锁预览通道与打开更新提示均经 `assertMainApplication` 校验。
 
 `lib/preload-app.cjs`
 7. `createProductApi()` 返回 `conversations: { openWindow(sessionId) }`，桥接上面的 IPC。
@@ -167,7 +167,7 @@ foreach ($probe in $probes) {
 8. `?conversation=` 存在时选择快照不落盘（`persist` 关闭），避免污染主窗口的 `dsh.sessions.current`。
 9. `restoreSelection()` 开头读取 `?conversation=`，命中就直接 `replaceMain(id, lifetime.signal, 'reveal')` 并返回。
 
-`lib/conversation-windows.mjs`（新增文件，不打补丁，直接整文件注入）
+`lib/conversation-windows.mjs`（新增文件，不打补丁，统一为 CRLF 后整文件注入）
 - 校验 sessionId（`^[A-Za-z0-9_-]{1,512}$`），拒绝任意 URL。
 - `createWindow(preload, false, true)`：与主窗口同款 `titleBarStyle: hidden` 变体，否则渲染层预留的 40px 标题带会和原生边框叠成双标题栏。
 - 窗口创建失败即销毁，不残留。
@@ -240,7 +240,7 @@ print('RESULT', 'PASS' if fail == 0 else f'FAIL ({fail})')
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install-adapter.ps1 -Restore
 ```
 
-`-Restore` 与安装是同一个脚本：校验备份 = 原版 → 等应用退出 → 换回原版 → 删除安装记录 → 启动一次。若安装后又更新过应用，回滚会拒绝覆盖，改用官方安装器恢复。
+`-Restore` 与安装是同一个脚本：校验备份 = 原版 → 等应用退出 → 换回原版 → 删除安装记录 → 启动一次。若安装后又更新过应用，回滚会拒绝覆盖，改用官方安装器恢复。当前归档、安装记录与本版本补丁的固定哈希三者必须一致。
 
 ## 8. 实测记录
 
@@ -248,4 +248,5 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install-adapter.ps1 
 - 2026-11-14 23:15 用 `File.Replace` 换入 `EE66AA50…04EC0`，备份与记录文件就位；DSH 以补丁版正常启动（窗口标题 `DeepSeek Harness`，无异常退出）。
 - 2026-12-07 Windows Desktop 0.2.2-rc.5：原版 `83056CD15D2BD3D42C076362DFB07D2C4B920D579F1C374680DD34BBF2A2877D`，本机构建 `3977E0BECABFAF2CCEDF5A237353A136EE71499C87B8DD670D8E3CDCDC07F64D`。
 - 2026-12-13 Windows Desktop 0.3.0-rc.1：候选归档静态核验 7/7；自动化测试 18 项通过（窗口管理与来源校验 6 / 插件 9 / 路由 3）。本机 `-CheckOnly` 通过；临时副本验证了安装、重复安装、回滚和退出时版本变化保护，启动应用为模拟，**不等于**实机双窗口验收。
+- Windows Desktop 0.3.0-rc.4：本地 20 项自动化测试与 7 项归档结构检查通过。已在副本验证重复安装、回滚、错误版本与旧记录拒绝，LF 源码包构建结果与 Windows 检出一致。
 - 真实双窗口、同会话双发、流式接管、关闭不中断等项仍待人工验收；见 README「实机复测清单」。

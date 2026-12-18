@@ -28,5 +28,5 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install-adapter.ps1 
 
 # 重建补丁包（需要本机已安装兼容版本）
 python scripts/build_adapter.py --source "$env:LOCALAPPDATA\Programs\DeepSeek Harness\resources\app.asar"
-node --test tests/conversation-windows.test.mjs tests/plugin.test.mjs
+node --test tests/conversation-windows.test.mjs tests/plugin.test.mjs tests/routing.test.mjs tests/desktop.test.mjs
 ```

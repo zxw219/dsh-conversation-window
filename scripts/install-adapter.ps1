@@ -8,7 +8,7 @@
   It never stops DeepSeek Harness. When the app is running it prints WAIT and
   waits for a manual exit (tray > Exit), because app.asar is locked while the
   desktop runs. The archive is replaced atomically, verified, recorded, and the
-  app is started exactly once afterwards. Every state goes to
+  app is started exactly once afterwards unless -NoRestart is set. Every state goes to
   build\install-adapter.log.
 
   Exit codes: 0 done or nothing to do, 1 failed, 2 unsupported archive, 3 locked.
@@ -17,6 +17,7 @@ param(
     [string]$Resources = "$env:LOCALAPPDATA\Programs\DeepSeek Harness\resources",
     [switch]$Restore,
     [switch]$CheckOnly,
+    [switch]$NoRestart,
     [int]$WaitSeconds = 900
 )
 $ErrorActionPreference = 'Stop'
@@ -35,8 +36,8 @@ $lockFile = Join-Path $root 'build\install-adapter.lock'
 $lockOwned = $false
 $installing = $false
 
-$originalHash = 'A9D03513BCD6028132CB9E8061715A0FFB42267D027AFF42A4A87F4D1B38CED1'
-$patchedHash = '66A258A01A18CD2B9572B0E6646696AD0AA23B371FDC7EE2ABAA99B67B3CE08B'
+$originalHash = '715C9F5238F0A22F374506F3C529EFB6F5085119703E8A7ACC47E1982F58F80E'
+$patchedHash = '4D747397835509BC2BBDCEFB640322472CC121411CC593C295405547A90BBA83'
 
 function Get-FileDigest([string]$Path) {
     (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash
@@ -123,7 +124,7 @@ try {
             Write-Status 'STATE archive is already the original; nothing to do.'
             exit 0
         }
-        if ($current -ne $recorded) { throw 'Archive changed after installation; refusing to overwrite a newer application. Use the official installer.' }
+        if ($recorded -ne $patchedHash -or $current -ne $recorded) { throw 'Archive or installation record does not match this adapter; refusing to overwrite a different application. Use the official installer.' }
     }
     else {
         if (!(Test-Path -LiteralPath $candidate)) { throw 'Build the adapter first: python scripts/build_adapter.py' }
@@ -187,6 +188,12 @@ try {
         Write-Status 'STATE adapter installed and verified.'
     }
 
+    if ($NoRestart) {
+        Write-Status 'OK done; start DeepSeek Harness when ready.'
+        exit 0
+    }
+    # A parent terminal may use Electron as a Node runtime. Start the GUI in normal mode.
+    Remove-Item Env:ELECTRON_RUN_AS_NODE -ErrorAction SilentlyContinue
     Start-Process -FilePath $exe | Out-Null
     Write-Status 'OK DeepSeek Harness started once.'
     exit 0
