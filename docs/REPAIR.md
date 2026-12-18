@@ -1,7 +1,7 @@
 # 修复手册 / Repair runbook
 
 > 给未来的智能体或自己看：补丁失效后按本文件操作，不要从头推断。
-> 适用对象：Windows Desktop `0.3.0-rc.4` + 本仓库 `adapter` 补丁。旧版记录见第 8 节。
+> 审核基线为 Windows Desktop `0.3.0-rc.4`，自动预检适用于更高的 0.3.x 正式版与 rc。旧版记录见第 8 节。
 > 下文用 `$env:LOCALAPPDATA\Programs\DeepSeek Harness\resources` 表示资源目录，按实际安装位置替换。
 
 ## 铁律：不成功就停
@@ -23,6 +23,23 @@
 3. 已经改过哪些文件、改了什么；
 4. 具体哪个锚点/接口不见了（贴出你搜的关键字）；
 5. 需要宿主决定的事项（例如：是否接受按新结构重新设计补丁）。
+
+## 先运行自动预检
+
+```powershell
+python -I -B -X utf8 scripts/auto_adapter.py check
+python -I -B -X utf8 scripts/auto_adapter.py status
+```
+
+- `VERIFIED` 说明候选构建、全包比对和 20 项测试都通过。退出桌面后双击 `自动适配.cmd` 或执行 `python -I -B -X utf8 scripts/auto_adapter.py apply`。工具会再次验证实际输入。
+- `INSTALLED` 表示目标补丁已经就位。若功能仍然异常，遵循开头的停止规则。
+- `WAIT` 表示 DSH 仍然运行或归档被占用。等用户退出；不要结束进程。定时模式会在下个周期重查。
+- `BLOCKED` 表示校验或执行出错。查看 `%LOCALAPPDATA%\DSH-Conversation-Window\status.json` 中的版本、哈希和原始错误。相同文件不会在定时模式下反复尝试。确认原因后可以手动运行 `check` 复查。
+- `PAUSED` 表示已回滚。自动工具的回滚命令是 `python -I -B -X utf8 scripts/auto_adapter.py restore`。它先从匹配的备份重建，逐字节确认对应当前归档，再还原并暂停同一原版的自动适配。
+
+自动适配不改 `adapter/changes.json` 或旧版固定哈希。检查桌面与 Node 签名、运行时版本、元数据、9 个关键区域的指纹与 18 处修改的唯一性，再用当前文件生成内存中的输入和结果哈希。安装前后两次核验 7 个标识、归档索引、包内文件内容和完整性。每个新原版对应独立的 `<原版 SHA256>.asar`，收据为 `<补丁 SHA256>.json`。下文固定哈希和旧备份路径只适用于基线流程。
+
+关键区域发生变化需要用户决定是否重新设计。获得授权后，按第 3 节审查上游变更，联动复核 `scripts/compatibility.py`、受保护的测试片段、自动适配器与旧版安装器的固定哈希，禁止把未知版本的结果直接写入基线。
 
 ## 0. 三十秒判定
 

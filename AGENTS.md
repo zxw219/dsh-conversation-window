@@ -18,6 +18,10 @@ DSH 桌面端插件（`client.js` 等）+ 一个必须打进 `resources/app.asar
 - `build/` 与任何 `.asar` 产物含上游编译产物，**不得提交或上传**。
 - 安装器在应用运行时无法替换 `app.asar`（独占锁），必须等用户从托盘退出；不要改成杀进程。
 
+## 自动适配
+
+优先用 `python -I -B -X utf8 scripts/auto_adapter.py check` 验证。只有兼容性预检通过后才能使用 `apply`，已安装的版本可用 `restore` 回滚。定时检查需用户选择启用。原有固定版安装器仅适用于 0.3.0-rc.4。
+
 ## 常用入口
 
 ```powershell

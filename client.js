@@ -6,13 +6,13 @@ window.__ModuleLoader__.load({
     // Client locale registration is synchronous; no fetch or application-state subscription.
     const en = {
       openWindow: 'Open in new window',
-      adapterRequired: 'This feature requires a compatible DSH desktop conversation-window adapter. A browser pop-up is not a replacement.',
+      adapterRequired: 'This feature requires a compatible DSH desktop adapter. Exit DSH from the tray and run 自动适配.cmd in the plugin folder. If blocked, keep the error for manual review.',
       openFailed: 'Could not open the conversation window: {message}',
       unknownError: 'Unknown desktop error',
     };
     const zh = {
       openWindow: '在新窗口中打开',
-      adapterRequired: '此功能需要兼容的 DSH 桌面对话窗口适配补丁；浏览器弹窗不能代替原生窗口。',
+      adapterRequired: '此功能需要兼容的 DSH 桌面补丁。请从托盘退出 DSH 后双击插件目录的「自动适配.cmd」。若检查未通过，请保留报错，等待人工适配。',
       openFailed: '无法打开对话窗口：{message}',
       unknownError: '未知桌面错误',
     };

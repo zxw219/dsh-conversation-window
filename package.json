@@ -1,12 +1,15 @@
 {
   "name": "@zxw219/dsh-conversation-window",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Experimental DSH conversation context-menu action for native windows; requires a compatible desktop adapter.",
   "type": "module",
   "exports": { ".": "./index.js", "./client": "./client.js", "./locale/*.json": "./locale/*.json", "./icon": "./icon.svg" },
-  "files": ["AGENTS.md", "index.js", "client.js", "cordis.patch.yml", "locale/*.json", "icon.svg", "docs/*.md", "scripts/*", "adapter/*"],
+  "files": ["AGENTS.md", "index.js", "client.js", "cordis.patch.yml", "locale/*.json", "icon.svg", "docs/*.md", "scripts/*.py", "scripts/*.ps1", "adapter/*", "tests/*.test.mjs", "自动适配.cmd"],
   "license": "MIT",
-  "scripts": { "test": "node --test tests/conversation-windows.test.mjs tests/plugin.test.mjs" },
+  "scripts": {
+    "test": "node --test tests/conversation-windows.test.mjs tests/plugin.test.mjs",
+    "test:adapter": "python -B -m unittest discover -s tests -p test_*.py"
+  },
   "repository": { "type": "git", "url": "https://github.com/zxw219/dsh-conversation-window.git" },
   "keywords": ["dsh", "cordis", "conversation", "desktop", "plugin"],
   "dsh": {

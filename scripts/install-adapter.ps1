@@ -172,6 +172,11 @@ try {
     if ($Restore) {
         Copy-Item -LiteralPath $backup -Destination $staged -Force
         if ((Get-FileDigest $staged) -ne $originalHash) { throw 'Staged original copy failed its hash check.' }
+        # A manual rollback must not trigger automatic reinstallation of the same build.
+        $autoState = Join-Path $env:LOCALAPPDATA 'DSH-Conversation-Window'
+        if (Test-Path -LiteralPath $autoState -PathType Container) {
+            [System.IO.File]::WriteAllText((Join-Path $autoState ($originalHash.ToLowerInvariant() + '.paused')), '')
+        }
         Set-Archive $staged $originalHash
         if (Test-Path -LiteralPath $staged) { [System.IO.File]::Delete($staged) }
         if (Test-Path -LiteralPath $record) { [System.IO.File]::Delete($record) }
